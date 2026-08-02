@@ -11,49 +11,130 @@
 using namespace std;
 #define int long long
 #define INF (int)1e18
-#define MOD (int)(1e9 + 7)
+#define MOD (int)(1e9 + 7)  
 #define MAX (int)(200005)
 mt19937_64 RNG(chrono::steady_clock::now().time_since_epoch().count());
+
+class fenwick{
+  public:
+  int n;
+  vector<int> pref;
+  fenwick(int n_){ 
+    n = n_;
+    pref.resize(n,0);
+  }
+
+  int query(int idx){
+    int res = 0;
+    for(; idx >0; idx-= idx & (-idx)){
+      res+= pref[idx];
+    }
+    return res;
+  }
+
+  void update(int idx, int val){
+    for(; idx < n; idx+= idx & (-idx)){
+      pref[idx] += val;
+    }
+  }
+
+};
 
 
 void Solve(){
   int n;cin>>n;
 
-  vector<vector<pair<int,int>>> adj(n+1);
-
-  for(int i =0; i <n-1;i++){
+  vector<vector<array<int,3>>> adj(n+1);
+  for(int i =1; i <=n-1;i++){
     int u,v,w; cin>>u>>v>>w;
-
-    adj[u].push_back({v,w});
-    adj[v].push_back({u,w});
+    adj[u].push_back({v,i,w});
+    adj[v].push_back({u,i,w});
   }
+  
+  //  --- for LCA --- 
   vector<vector<int>> anc(n+1, vector<int>(25, 0));
-  vector<int> euler_path;
-  vector<int> sz(n+1,0);
-  function<void(int,int)> dfs = [&](int nd, int par){
-    euler_path.push_back(nd);
-    sz[nd] = 1;
-    for(int ad : adj[nd]){
-      if(ad == par)continue;
-      dfs(ad, nd);
-      sz[nd] += sz[ad];
+  vector<int> depth(n+1,0);
+  
+  auto lca = [&](int u, int v){
+    if(depth[u] < depth[v])swap(u,v);
+    
+    int diff = depth[u] - depth[v];
+    
+    for(int bit = 24; bit >= 0; bit--){
+      if(diff&(1<<bit)){
+        u = anc[u][bit];
+      }
     }
+    
+    if(u ==v )return v;
+    
+    for(int bit = 24; bit >= 0; bit--){
+      if(anc[u][bit] != anc[v][bit]){
+        u = anc[u][bit];
+        v = anc[v][bit];
+      }
+    }
+    return anc[u][0];
+  };
+  
+  
+  //  --- for dynamic range query and update ----
+  
+  // essentially marking the entry and exit in the difference array inside fenwick tree
+  vector<int> tin(n+1); 
+  vector<int> tout(n+1);
+  // maps the edge to the child node
+  vector<int> edge_node(n,0);
+  // notes the index of the nodes inside the difference array
+  int timer= 1;
+  // maps the value of the edge to the child
+  vector<int> val(n+1,0);
+  
+
+  function<void(int,int)> dfs = [&](int nd, int par){
+    tin[nd] = timer++;
     anc[nd][0] = par;
     for(int bit = 1; bit < 25; bit++){
-      anc[nd][bit] = lca[lca[nd][bit-1]][bit-1];
+      anc[nd][bit] = anc[anc[nd][bit-1]][bit-1];
     }
+    for(auto& ar : adj[nd]){
+      int ad = ar[0];
+      int id = ar[1];
+      int w  = ar[2];
+      if(ad == par)continue;
+      depth[ad] = depth[nd]  + 1;
+      edge_node[id] = ad;
+      val[ad] = w;
+      dfs(ad, nd);
+    }
+    tout[nd] = timer++;
   };
 
+  
+  dfs(1, 0);
+  fenwick tr(2*n+1);
+  for(int i =2;i <= n; i++){
+    tr.update(tin[i], val[i]);
+    tr.update(tout[i], -val[i]);
+  }
   int q; cin>>q;
   for(int i =0; i <q ; i++){
     int c; cin>>c;
-    if(c== 1){
-      int nd, w; cin>>nd>>w;
-    }else{
-      int u,c; cin>>u>>v;
-
+    if(c== 1){ // update
+      int idx, w; cin>>idx>>w;
+      int nd = edge_node[idx];
+      int delta = w - val[nd];
+      tr.update(tin[nd], delta);
+      tr.update(tout[nd], -delta);
+      val[nd] = w; // update to new value
+    }else{ // query
+      int u,v; cin>>u>>v;
+      int lc = lca(u,v);
+      int pathsum = tr.query(tin[u]) + tr.query(tin[v]) - 2* tr.query(tin[lc]);
+      cout << pathsum << endl;
     }
   }
+
 }
 
 //|------------------------------------------[MAIN]------------------------------------------|

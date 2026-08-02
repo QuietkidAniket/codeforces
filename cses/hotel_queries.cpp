@@ -1,105 +1,68 @@
 /**
  *    author: Anicetus_7
- *    created: 2025-09-13 19:06:45
+ *    created: 2026-07-30 19:24:33
 **/
 #include <bits/stdc++.h>
+#ifndef ONLINE_JUDGE
+#include <bits/debug.h>
+#else
+#define DEBUG(x) 42 
+#endif
 using namespace std;
-// #define int long long
+#define int long long
 #define INF (int)1e18
 #define MOD (int)(1e9 + 7)
-#define MAX (int)(20005)
+#define MAX (int)(200005)
 mt19937_64 RNG(chrono::steady_clock::now().time_since_epoch().count());
 
-/** @brief Multiset solution */
+int n;
+int seg[4*MAX];
 
-void Solve(){
-  int n,q; cin>>n>> q;
-  vector<int> a(n), b(q);
-  for(auto& x : a)cin>> x;
-  for(auto& x : b)cin>> x;
-  multiset<pair<int,int>> st;
-  for(int i = 0; i< n; i++){
-    st.insert({a[i], i+1});
-  }
-  for(auto x : b){
-    auto p = st.lower_bound({x,0});
-    if(p == st.end() || p->first < x){
-      cout << 0 << " ";
-      continue;
-    }else{
-      cout << p->second << " ";
-      if(p->first-x > 0){
-        st.insert({p->first-x, p->second});
-      }
-      st.erase(p);
-    }
+void build(vector<int>& a, int l=1,int r = n, int node =1){
+  if(l == r)seg[node] = a[l];
+  else{
+    int mid = (l+r)>>1;
+    build(a, l, mid, 2*node);
+    build(a, mid+1, r, 2*node+1);
+    seg[node]= max(seg[2*node],seg[2*node+1] );
   }
 }
- 
-/** @brief Segment Tree Alternative solution */
 
-// struct  segtree{
-//   vector<int> tree;
-//   int size;
-//   void init(int n){
-//     tree.resize(4*n);
-//     size = n;
-//   }
-//   void build(vector<int>& a, int idx, int l, int r){
-//     if(l == r){
-//       tree[idx] = a[l];
-//       return;
-//     }
-//     int mid = (l+r)>>1;
-//     // build left subtree
-//     build(a, 2*idx, l, mid);
-//     // build right subtree
-//     build(a, 2*idx +1, mid +1, r);
-//     // take max of the left and right subtree
-//     tree[idx] = max(tree[2*idx], tree[2*idx +1]);
-//   }
-//   // query for the a[x] >= val
-//   int query(int idx, int l, int r, int val){
-//     if(tree[idx] < val){
-//       return -1;
-//     }
-//     if(l == r)return l;
-//     int mid  = (l+r)>>1;
-//     if(tree[2*idx] >= val)return query(2*idx, l, mid, val);
-//     else return query(2*idx+1, mid+1, r, val);
-//   }
-//   void update(int idx, int l, int r, int pos, int new_val){
-//     if(l == r){
-//       tree[idx] = new_val;
-//       return;
-//     }
-//     int mid = (l+r)>>1;
-//     if(pos <= mid)update(2*idx, l, mid, pos, new_val);
-//     else update(2*idx+1, mid+1, r, pos, new_val);
-//     tree[idx] = max(tree[2*idx], tree[2*idx +1]);
-//   }
-// };
+void update_query(int val, int l=1, int r=n, int node = 1){
+  if(l == r){
+    seg[node] -= val;
+    cout << l << " ";
+  }else{
+    int mid = (l+r)>>1;
+    if(seg[2*node] >= val){
+      update_query(val, l, mid, 2*node);
+    }else{
+      update_query(val, mid+1, r, 2*node+1);
+    }
+    seg[node] = max(seg[2*node], seg[2*node+1]);
+  }
+}
 
-// void Solve(){
-//   int n,m; cin>>n>>m;
+void Solve(){
+  int m; cin>>n>>m;
+  vector<int> a(n+1);
+  for(int i =1; i<=n; i++){
+    cin>>a[i];
+  }
+  build(a);
 
-//   vector<int> h(n); for(auto& x : h)cin>> x;
+  for(int i= 0; i < m; i++){
+    int val; cin>>val;
+    if(seg[1] >=val){
+      update_query(val);
+    }else{
+      cout << "0 ";
+    }
+  }
+  cout << endl;
 
-//   vector<int> r(m); for(auto& x : r)cin>> x;
-//   segtree sgt;
-//   sgt.init(n);
-//   sgt.build(h,1, 0,n-1);
-//   for(int i =0; i <m;i++){
-//     int res = sgt.query(1, 0, n-1, r[i]);
-//     if(res == -1){
-//       cout << 0 << " ";
-//     }else{
-//       cout << res+1 << " ";
-//       h[res]-=r[i];
-//       sgt.update(1, 0, n-1, res, h[res]);
-//     }
-//   }
-// }
+  
+}
 
 //|------------------------------------------[MAIN]------------------------------------------|
 int32_t main(){
