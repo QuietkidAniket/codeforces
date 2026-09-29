@@ -1,70 +1,79 @@
-struct Node {
-    int val;
-    int cnt;
-};
+/**
+ *    author: Anicetus_7
+ *    created: 2026-08-11 21:05:01
+**/
+#include <bits/stdc++.h>
+#ifndef ONLINE_JUDGE
+#include <bits/debug.h>
+#else
+#define DEBUG(x) 42 
+#endif
+using namespace std;
+#define int long long
+#define INF (int)1e18
+#define MOD (int)(1e9 + 7)
+#define MAX (int)(200005)
+mt19937_64 RNG(chrono::steady_clock::now().time_since_epoch().count());
 
-struct SegTree {
+class fenwick{
+    vector<int> pref;
     int n;
-    vector<Node> seg;
-    vector<int> lazy;
-    static constexpr int INF_VAL = 1e18;
-
-    SegTree(int _n) {
-        n = _n;
-        seg.resize(4 * n + 5);
-        lazy.assign(4 * n + 5, 0);
+    public:
+    fenwick(int n_): n(n_) {
+        pref.resize(n+2,0);
     }
 
-    Node merge(Node a, Node b) {
-        if (a.val < b.val) return a;
-        if (b.val < a.val) return b;
-        return {a.val, a.cnt + b.cnt};
-    }
-
-    void push(int l, int r, int pos) {
-        if (lazy[pos] == 0) return;
-        seg[pos].val += lazy[pos];
-        if (l != r) {
-            lazy[pos * 2] += lazy[pos];
-            lazy[pos * 2 + 1] += lazy[pos];
+    void update(int idx, int val){
+        for(;idx<= n; idx += idx&(-idx)){
+            pref[idx] += val;
         }
-        lazy[pos] = 0;
     }
 
-    void build(const vector<int>& a, int l, int r, int pos) {
-        if (l == r) {
-            seg[pos] = {a[l ], 1};
-            return;
+    int find_kth(int idx){
+        // binary jumping in fenwick tree
+        int cur = 0;
+        for(int bit = 18; bit >= 0; bit--){
+            if(cur + (1<<bit) < n && pref[cur+(1<<bit)] < idx){
+                cur += (1<<bit);
+                idx -= pref[cur];
+            }
         }
-        int mid = (l + r) / 2;
-        build(a, l, mid, pos * 2);
-        build(a, mid + 1, r, pos * 2 + 1);
-        seg[pos] = merge(seg[pos * 2], seg[pos * 2 + 1]);
+        return cur+1;
     }
-
-    void update(int l, int r, int pos, int ql, int qr, int qval) {
-        push(l, r, pos);
-        if (ql > r || qr < l) return;
-        if (ql <= l && qr >= r) {
-            lazy[pos] += qval;
-            push(l, r, pos);
-            return;
-        }
-        int mid = (l + r) / 2;
-        update(l, mid, pos * 2, ql, qr, qval);
-        update(mid + 1, r, pos * 2 + 1, ql, qr, qval);
-        seg[pos] = merge(seg[pos * 2], seg[pos * 2 + 1]);
-    }
-
-    Node query(int l, int r, int pos, int ql, int qr) {
-        push(l, r, pos);
-        if (ql > r || qr < l) return {INF_VAL, 0};
-        if (ql <= l && qr >= r) return seg[pos];
-        int mid = (l + r) / 2;
-        return merge(query(l, mid, pos * 2, ql, qr), query(mid + 1, r, pos * 2 + 1, ql, qr));
-    }
-
-    void build(const vector<int>& a) { build(a, 1, n, 1); }
-    void update(int ql, int qr, int val) { update(1, n, 1, ql, qr, val); }
-    Node query(int ql, int qr) { return query(1, n, 1, ql, qr); }
 };
+
+void Solve(){
+    int n; cin>>n;
+    vector<int> a(n+1, 0);
+    fenwick tree(n);
+
+    for(int i=1;i <=n; i++){
+        cin>>a[i];
+        tree.update(i, 1);
+    }
+
+    for(int i =0; i <n; i++){
+        int idx;cin>>idx;
+        int pos =tree.find_kth(idx);
+        cout << a[pos] << " ";
+        tree.update(pos, -1);
+    }
+    
+}
+
+//|------------------------------------------[MAIN]------------------------------------------|
+int32_t main(){
+  auto begin = std::chrono::high_resolution_clock::now();
+  ios::sync_with_stdio(0); cin.tie(0);
+  int t = 1;
+//   cin>> t;
+  for(int i = 1; i <= t; i++) 
+    {
+        //cout << "Case #" << i << ": \n";
+        Solve();
+    }
+  auto end = std::chrono::high_resolution_clock::now(); 
+  auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin); 
+  cerr << "Time measured: " << elapsed.count() * 1e-9 << " seconds.\n"; 
+  return 0;
+}
